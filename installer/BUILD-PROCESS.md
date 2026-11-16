@@ -69,6 +69,24 @@ build-all.sh
 └── build-dmg.sh → aiprivatesearch.dmg (apps + resources)
 ```
 
+## Repository download (shared library)
+
+`lib/download-repo.sh` holds the logic that downloads and installs the app repository zip. It is
+**included at build time** into the generated launcher by `build-install-app.sh` and
+`build-manager-app.sh` (a missing or syntactically broken file stops the build), so both use
+identical code. Editing it changes nothing for customers until the apps and DMG are rebuilt.
+
+What it guarantees:
+- The download is checked (size, then a full zip CRC check) and retried up to 3 times. It aborts
+  only if the link stalls (about 1 KB/s or less for 120 s), never because the link is merely slow.
+  GitHub's archive cannot be resumed, so each retry starts over.
+- Nothing already installed is touched until a complete, verified copy is ready. The new copy is
+  extracted to a staging folder, checked, then swapped in; the old copy is restored if the swap fails.
+- Any failure stops the installer with a dialog instead of carrying on without a repository.
+
+`resources/Update-AIPrivateSearch.sh` is a legacy standalone updater that no build script packages;
+the installer app's built-in Update menu replaced it.
+
 ## Distribution
 
 **Single DMG file:** aiprivatesearch.dmg

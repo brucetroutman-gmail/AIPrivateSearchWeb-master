@@ -5,6 +5,13 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Shared download/install helpers, included into the generated launcher below.
+DOWNLOAD_LIB="$SCRIPT_DIR/lib/download-repo.sh"
+if [ ! -f "$DOWNLOAD_LIB" ]; then echo "❌ Missing $DOWNLOAD_LIB"; exit 1; fi
+bash -n "$DOWNLOAD_LIB" || { echo "❌ Syntax error in $DOWNLOAD_LIB"; exit 1; }
+
 # Auto-increment version
 VERSION_FILE="./manager-version.txt"
 if [ -f "$VERSION_FILE" ]; then
@@ -583,74 +590,46 @@ echo "  📦 Step 5: Repository Setup"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-# Always download fresh repository (no existing check)
-echo "📥 Downloading fresh AIPrivateSearch repository..."
+# ---- Repository download and install --------------------------------------------------
+# The helper functions below come from installer/lib/download-repo.sh, included at BUILD time
+# so the installer and the manager share one tested implementation. They verify the download,
+# retry, and replace the existing installation only once a complete copy is ready.
+$(cat "$DOWNLOAD_LIB")
 
+echo "📥 Downloading the AIPrivateSearch repository..."
 cd "\$APP_SUPPORT"
 
-# Clean up any existing repo directory first
-if [ -d "repo/aiprivatesearch" ]; then
-    echo "🧹 Removing existing repository..."
-    rm -rf "repo/aiprivatesearch"
+REPO_ZIP_URL="\$REPO_ZIP_URL_DEFAULT"
+REPO_ZIP="\$APP_SUPPORT/.repo-download.zip"
+echo "🌐 Repository URL: \$REPO_ZIP_URL"
+
+# Nothing that is already installed is touched until a complete, verified copy exists.
+if ! download_repo_zip "\$REPO_ZIP_URL" "\$REPO_ZIP"; then
+    echo "❌ CRITICAL ERROR: Repository download failed"
+    rm -f "\$REPO_ZIP"
+    show_dialog "Installation Failed" \\
+        "Could not download AIPrivateSearch from GitHub.\\n\\nPlease check your internet connection and try again. Any existing installation was left unchanged." \\
+        "stop"
+    exit 1
 fi
-    
-    # Download repository as ZIP (corrected URL)
-    REPO_ZIP_URL="https://github.com/brucetroutman-gmail/AIPrivateSearch-master/archive/refs/heads/main.zip"
-    REPO_ZIP="AIPrivateSearch-master-main.zip"
-    echo "🌐 Repository URL: \$REPO_ZIP_URL"
-    
-    if curl -L -o "\$REPO_ZIP" "\$REPO_ZIP_URL"; then
-        # Check if download was successful (file size > 1000 bytes)
-        if [ -f "\$REPO_ZIP" ] && [ \$(stat -f%z "\$REPO_ZIP" 2>/dev/null || echo 0) -gt 1000 ]; then
-            echo "✅ Repository download completed (\$(stat -f%z "\$REPO_ZIP" 2>/dev/null || echo 0) bytes)"
-            
-            # Extract ZIP
-            echo "📦 Extracting repository..."
-            
-            # Clean up any existing extracted directory too
-            if [ -d "AIPrivateSearch-master-main" ]; then
-                echo "🧹 Removing existing extracted files..."
-                rm -rf "AIPrivateSearch-master-main"
-            fi
-            
-            if unzip -q "\$REPO_ZIP"; then
-                echo "✅ Repository extracted successfully"
-                
-                # Move to expected location
-                if [ -d "AIPrivateSearch-master-main" ]; then
-                    mkdir -p "repo"
-                    mv "AIPrivateSearch-master-main" "repo/aiprivatesearch"
-                    
-                    cd "repo/aiprivatesearch"
-                    
-                    # Verify repository structure
-                    if [ -f "package.json" ] && [ -d "server" ]; then
-                        echo "✅ Repository structure verified"
-                        
-                        # Show repository info
-                        if [ -f "README.md" ]; then
-                            VERSION_LINE=\$(grep "Version.*|" README.md | head -1)
-                            echo "📝 Repository: \$VERSION_LINE"
-                        fi
-                    else
-                        echo "❌ Repository structure verification failed"
-                    fi
-                else
-                    echo "❌ Extracted directory not found"
-                fi
-            else
-                echo "❌ Failed to extract repository ZIP"
-            fi
-            
-            # Cleanup ZIP
-            rm -f "\$REPO_ZIP"
-        else
-            echo "❌ Repository download failed - file too small or missing"
-            rm -f "\$REPO_ZIP"
-        fi
-    else
-        echo "❌ Repository download failed"
-    fi
+
+echo "📦 Installing the repository..."
+if ! install_repo_from_zip "\$REPO_ZIP" "\$APP_SUPPORT"; then
+    echo "❌ CRITICAL ERROR: Repository install failed"
+    rm -f "\$REPO_ZIP"
+    show_dialog "Installation Failed" \\
+        "The downloaded files could not be installed.\\n\\nAny existing installation was left unchanged. Please try again." \\
+        "stop"
+    exit 1
+fi
+rm -f "\$REPO_ZIP"
+echo "✅ Repository installed"
+
+cd "\$APP_SUPPORT/repo/aiprivatesearch"
+if [ -f "README.md" ]; then
+    VERSION_LINE=\$(grep -m1 "^\*\*Version\*\*" README.md)
+    echo "📝 Repository: \$VERSION_LINE"
+fi
 
 # Create .env-aips file
 echo "📝 Creating .env-aips configuration..."
