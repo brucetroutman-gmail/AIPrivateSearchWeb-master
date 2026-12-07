@@ -2,6 +2,7 @@
 
 | Version | Description |
 |---------|-------------|
+| 1.82 | Version bump |
 | 1.59 | Standardize release command across repos, add footer versioning, progress dialogs, silent background start |
 | 1.58 | Progress dialogs for install/update, No default button, silent background start, button order fix |
 | 1.57 | Remove install complete dialog, add progress notifications for No option |
