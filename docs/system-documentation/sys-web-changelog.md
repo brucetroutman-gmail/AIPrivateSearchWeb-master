@@ -2,6 +2,7 @@
 
 | Version | Description |
 |---------|-------------|
+| 1.84 | Version bump |
 | 1.83 | Version bump |
 | 1.82 | Version bump |
 | 1.59 | Standardize release command across repos, add footer versioning, progress dialogs, silent background start |
