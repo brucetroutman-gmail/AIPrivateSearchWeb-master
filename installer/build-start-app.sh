@@ -194,19 +194,6 @@ cd "$REPO_DIR"
 FRONTEND_PORT=$(node -p "JSON.parse(require('fs').readFileSync('./client/c01_client-first-app/config/app.json', 'utf8')).ports.frontend")
 BACKEND_PORT=$(node -p "JSON.parse(require('fs').readFileSync('./client/c01_client-first-app/config/app.json', 'utf8')).ports.backend")
 
-# Check for .env-aips file
-if [ ! -f "$APP_SUPPORT/.env-aips" ]; then
-    echo "Creating .env-aips..." >> "$LOG_FILE"
-    cat > "$APP_SUPPORT/.env-aips" << 'ENVEOF'
-NODE_ENV=development
-DB_HOST=localhost
-DB_PORT=3306
-DB_USERNAME=root
-DB_PASSWORD=
-DB_DATABASE=iodd2
-ENVEOF
-fi
-
 # Check for data files
 if [ ! -f "$APP_SUPPORT/data/users.json" ]; then
     echo "Creating data files..." >> "$LOG_FILE"

@@ -640,17 +640,6 @@ cat > "\$APP_SUPPORT/.env-aips" << 'ENVEOF'
 API_KEY=dev-key
 ADMIN_KEY=admin-key
 NODE_ENV=development
-
-# Default Admin Account
-DEFAULT_ADMIN_EMAIL=adm-std@a.com
-DEFAULT_ADMIN_PASSWORD=123
-
-# Member Database Configuration
-DB_HOST=92.112.184.206
-DB_PORT=3306
-DB_DATABASE=iodd2
-DB_USERNAME=iodd-api
-DB_PASSWORD=IODD@Api
 ENVEOF
 echo "✅ .env-aips created"
 
